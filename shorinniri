@@ -39,14 +39,18 @@ CACHE_FILE="$HOME/.cache/shorin-niri-software.cache"
 # ==========================================
 # 3. 软件清单列表 (外围全家桶)
 # ==========================================
+# Maple Mono 中文等宽：已装哪个就用哪个；没装时配了 archlinuxcn 用它的二进制包，否则用 AUR 包
+if pacman -Qq maple-mono-nf-cn >/dev/null 2>&1; then MAPLE_CN_PKG="maple-mono-nf-cn"
+elif pacman -Qq ttf-maplemono-nf-cn >/dev/null 2>&1 || grep -q '^\[archlinuxcn\]' /etc/pacman.conf 2>/dev/null; then MAPLE_CN_PKG="ttf-maplemono-nf-cn"
+else MAPLE_CN_PKG="maple-mono-nf-cn"; fi
 TARGET_SOFTWARE=(
     # --- Main Meta Package ---
     "shorin-niri-git" "xdg-desktop-portal-gnome" "cliphist-tui-git"
     # --- Desktop Extras & Media ---
     "breeze-cursors" "mpv" "satty" "gpu-screen-recorder" "wf-recorder" "wl-screenrec-git" "imv" "niri-display-settings-git"
     # --- Fonts ---
-    "noto-fonts" "noto-fonts-cjk" "noto-fonts-emoji" "ttf-jetbrains-mono-nerd"
-    "ttf-jetbrains-maple-mono-nf-xx-xx" "ttf-lxgw-wenkai-screen"
+    "noto-fonts" "noto-fonts-cjk" "noto-fonts-emoji" "ttf-googlesanscode-nerd"
+    "$MAPLE_CN_PKG" "ttf-lxgw-wenkai-screen"
     # --- File Manager & Core Utils ---
     "nautilus" "thunar" "file-roller" "gvfs-smb" "gvfs-mtp" "gvfs-gphoto2"
     "nautilus-open-any-terminal" "gnome-keyring" "tumbler" "poppler-glib"
