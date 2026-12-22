@@ -62,7 +62,7 @@ TARGET_SOFTWARE=(
     "chafa" "timg" "imagemagick" "waifu2x-ncnn-vulkan" "jq" "pacman-contrib"
     "wlsunset" "pavucontrol" "downgrade" "strace" "xdg-terminal-exec" "kitty" "firefox"
     "fastfetch" "btop" "gdu" "litemiyu-bin"
-    # --- Computer Use (niri-agent 技能的两个脚本要用：读窗口的控件要 PyGObject，agent 的 Firefox 同步登录状态要 rsync) ---
+    # --- Computer Use (niri-agent 技能要用：niri msg agent ui 读窗口的控件要 PyGObject，niri msg agent firefox 同步登录状态要 rsync) ---
     "python-gobject" "rsync"
     # --- AUR Specific Packages ---
     "shorin-contrib-git" "ddcutil-service" "python-pywalfox"
