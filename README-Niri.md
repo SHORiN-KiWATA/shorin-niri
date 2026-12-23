@@ -113,7 +113,7 @@ yay -Rns litemiyu-bin
 | `粘贴图片` | 剪贴板里有图片 | `Ctrl+Alt+V` |
 | `在此处打开 VSCode` | 安装了 VSCode | 无 |
 
-如果想添加自己的操作，把脚本放进 `~/.config/Thunar/actions/` 并给它执行权限即可，写法可以看[插件的说明](https://github.com/SHORiN-KiWATA/shorin-niri/blob/main/thunar-smart-actions/README.md)。
+如果想添加自己的操作，把脚本放进 `~/.config/Thunar/actions/` 并给它执行权限即可，写法可以看[插件的说明](https://github.com/SHORiN-KiWATA/thunar-smart-actions)。
 
 ## 图标主题
 
