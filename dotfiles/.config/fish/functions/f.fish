@@ -74,7 +74,8 @@ function f
                 echo ""
                 echo "用法模式："
                 echo "  f               : 标准模式。随机生成一张美少女图片同时显示系统信息。"
-                echo "  f --watch 秒数  : 持续模式。每隔指定的秒数换一张图，不写时是 $WATCH_DEFAULT_SECONDS 秒，按 Ctrl+C 停止。适合挂在副屏当作动态看板娘。"
+                echo "  f --watch 秒数  : 持续模式。每隔指定的秒数换一张图，按 Ctrl+C 停止。"
+                echo "                    不写秒数时是 $WATCH_DEFAULT_SECONDS 秒。适合挂在副屏当作动态看板娘。"
                 echo "  fwatch          : 和 f --watch 一样。"
                 echo ""
                 echo "进阶技巧："
@@ -87,8 +88,11 @@ function f
                 echo "========================================================"
                 echo ""
                 echo "Usage Modes:"
-                echo "  f                  : Standard mode. Spawns a random safe for work anime girl for your terminal."
-                echo "  f --watch SECONDS  : Continuous mode. Shows a new image at the interval you set ($WATCH_DEFAULT_SECONDS seconds by default) until you press Ctrl+C. Perfect for a secondary monitor mascot."
+                echo "  f                  : Standard mode. Spawns a random safe for work anime girl"
+                echo "                       for your terminal."
+                echo "  f --watch SECONDS  : Continuous mode. Shows a new image every SECONDS seconds"
+                echo "                       until you press Ctrl+C. The default is $WATCH_DEFAULT_SECONDS seconds."
+                echo "                       Perfect for a secondary monitor mascot."
                 echo "  fwatch             : Same as f --watch."
                 echo ""
                 echo "Advanced Tips:"
@@ -122,19 +126,21 @@ function f
         end
     end
 
-    set -l FASTFETCH fastfetch
+    # 不让 fastfetch 收到 Ctrl+C：它正在初始化显卡库时收到，会卡死，再按也没用。
+    # 它很快就会自己结束。不用 timeout：fastfetch 会把 timeout 当成 Shell 显示出来。
+    set -l FASTFETCH env --block-signal=INT fastfetch
     if set -q F_WATCHING
         # 持续模式多包一层 sh，做两件事：
         # 1. 用终端的同步更新（2026）包住清屏和显示，画完才换画面，中间不会空着。不支持的终端会忽略它。
-        # 2. fastfetch 收到 Ctrl+C 后按正常结束退出，fish 不知道要停。由 sh 以 SIGINT 结束，循环才会停下。
+        # 2. 运行 fastfetch 时按 Ctrl+C，由 sh 收到，等 fastfetch 画完再以 SIGINT 结束，循环才会停下。
         set FASTFETCH sh -c '
             stop() { printf "\033[?2026l"; trap - INT; kill -INT $$; }
             trap stop INT
             printf "\033[?2026h"
             clear
-            fastfetch "$@"
+            "$@"
             printf "\033[?2026l"
-        ' sh
+        ' sh $FASTFETCH
     end
     
     # --- 2. 目录配置 ---
@@ -161,29 +167,13 @@ function f
         set -l TIMEOUT --connect-timeout 5 --max-time 15
 
         # === SFW 正常 API ===
-        # 三个竖屏源随机轮换以均衡取图。alcy 的端点 302 直跳图片本体，
-        # waifu.im 返回 JSON 需取 .items[0].url。单个源故障时静默换下一个，
-        # 全部失败才返回非零，由调用方统一提示。
-        # 权重靠重复条目实现：mp 与 waifu 各 2 份、aimp 1 份，即 40%/20%/40%。
-        # aimp 是 AI 生成图，出图偶尔带文字，故压低占比。
-        for src in (shuf -e mp mp aimp waifu waifu)
-            set -l URL ""
-
-            switch $src
-                case waifu
-                    set URL (curl -s $TIMEOUT "https://api.waifu.im/images?IncludedTags=waifu&IsNsfw=false&Orientation=PORTRAIT" 2>/dev/null | jq -r '.items[0].url' 2>/dev/null)
-                case '*'
-                    set -l INFO (curl -s $TIMEOUT -L -o /dev/null -w '%{http_code} %{url_effective}' "https://t.alcy.cc/$src" 2>/dev/null)
-                    set -l PARTS (string split ' ' -- "$INFO")
-                    if test (count $PARTS) -eq 2; and test "$PARTS[1]" = 200
-                        set URL "$PARTS[2]"
-                    end
-            end
-
-            if string match -qr '^https?://' -- "$URL"
-                echo "$URL"
-                return 0
-            end
+        # 竖屏图源：alcy 的 mp 端点 302 直跳图片本体，这里取跳转后的图片地址。
+        # 取不到时返回非零，由调用方统一提示。
+        set -l INFO (curl -s $TIMEOUT -L -o /dev/null -w '%{http_code} %{url_effective}' "https://t.alcy.cc/mp" 2>/dev/null)
+        set -l PARTS (string split ' ' -- "$INFO")
+        if test (count $PARTS) -eq 2; and test "$PARTS[1]" = 200
+            echo "$PARTS[2]"
+            return 0
         end
 
         return 1
@@ -337,6 +327,6 @@ function f
     else
         # 失败提示语
         echo "$MSG_FAIL"
-        fastfetch $ARGS_FOR_FASTFETCH
+        $FASTFETCH $ARGS_FOR_FASTFETCH
     end
 end
