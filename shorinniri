@@ -74,7 +74,9 @@ TARGET_SOFTWARE=(
 
 # 系统级强制保护黑名单
 UPDATE_IGNORE=(
-    ".config/gtk-3.0"
+    ".config/gtk-3.0/bookmarks"
+    ".config/gtk-3.0/colors.css"
+    ".config/gtk-3.0/settings.ini"
     ".config/gtk-4.0"
     ".config/mimeapps.list"
     ".config/xdg-terminals.list"
@@ -648,6 +650,8 @@ sync_dotfiles() {
     while IFS= read -r -d '' file; do
         local rel_path="${file#./}"
         if [[ "$mode" == "update" ]] && is_ignored "$rel_path"; then ((skip_count++)); continue; fi
+        # 更新时只给没有 gtk.css 的用户放一份，已经有的不覆盖
+        if [[ "$mode" == "update" && "$rel_path" == ".config/gtk-3.0/gtk.css" && ( -e "$HOME/$rel_path" || -L "$HOME/$rel_path" ) ]]; then ((skip_count++)); continue; fi
         backup_and_copy "$TEMPLATE_DIR" "$rel_path"
         ((sync_count++))
     done < <(find . -type f -print0)
