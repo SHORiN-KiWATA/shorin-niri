@@ -634,9 +634,10 @@ stop_on_write_error() {
     exit 1
 }
 
-# 备份家目录里的一个文件。只有返回 0 时才能替换或删除它
+# 备份家目录里的一个文件，不存在就不用备份。只有返回 0 时才能替换或删除它
 backup_file() {
     local rel_path="$1" dest_file="$HOME/$1" backup="$BACKUP_DIR/$1" reason
+    [[ -e "$dest_file" || -L "$dest_file" ]] || return 0
     if [[ -d "$dest_file" && ! -L "$dest_file" ]]; then
         FAILED_FILES+=("$dest_file: $(_t "there is a folder with this name" "同名的位置是一个文件夹")")
         return 1
@@ -656,14 +657,12 @@ backup_file() {
     return 1
 }
 
-# 用模板替换家目录里的一个文件。先写到旁边再改名，中途失败时原来的文件不会变
+# 用 $1 替换家目录里的 $2。先写到旁边再改名，中途失败时原来的文件不会变
 backup_and_copy() {
-    local src_file="$1/$2" rel_path="$2" dest_file="$HOME/$2" reason
+    local src_file="$1" rel_path="$2" dest_file="$HOME/$2" reason
     local dest_dir="${dest_file%/*}" new_file="$dest_file.shorin-new"
 
-    if [[ -e "$dest_file" || -L "$dest_file" ]]; then
-        backup_file "$rel_path" || return 1
-    fi
+    backup_file "$rel_path" || return 1
 
     if ! reason=$(mkdir -p "$dest_dir" 2>&1 && cp -a --remove-destination "$src_file" "$new_file" 2>&1); then
         rm -f "$new_file" 2>/dev/null
@@ -723,7 +722,7 @@ sync_dotfiles() {
         if [[ "$mode" == "update" ]] && is_ignored "$rel_path"; then ((skip_count++)); continue; fi
         # 更新时只给没有 gtk.css 的用户放一份，已经有的不覆盖
         if [[ "$mode" == "update" && "$rel_path" == ".config/gtk-3.0/gtk.css" ]] && ! can_add_gtk_css; then ((skip_count++)); continue; fi
-        if backup_and_copy "$TEMPLATE_DIR" "$rel_path"; then ((sync_count++)); fi
+        if backup_and_copy "$TEMPLATE_DIR/$rel_path" "$rel_path"; then ((sync_count++)); fi
     done < <(find . -type f -print0)
     ok "$(_t "Synced $sync_count files successfully. (Skipped $skip_count files)" "成功同步 $sync_count 个文件。(跳过了 $skip_count 个受保护文件)")"
 }
@@ -732,16 +731,11 @@ sync_dotfiles() {
 # 7. 环境应用与系统设置
 # ==========================================
 hide_desktop_file() {
-    local source_file="$1"
-    local filename=$(basename "$source_file")
-    local user_dir="$HOME/.local/share/applications"
-    local target_file="$user_dir/$filename"
-    if [[ -f "$source_file" ]]; then
-        mkdir -p "$user_dir"
-        cp -f "$source_file" "$target_file"
-        if grep -q "^NoDisplay=" "$target_file" 2>/dev/null; then sed -i 's/^NoDisplay=.*/NoDisplay=true/' "$target_file"
-        else echo "NoDisplay=true" >> "$target_file"; fi
-    fi
+    local rel_path=".local/share/applications/${1##*/}"
+    [[ -f "$1" ]] || return 0
+    backup_and_copy "$(realpath "$1")" "$rel_path" || return 0
+    if grep -q "^NoDisplay=" "$HOME/$rel_path"; then sed -i 's/^NoDisplay=.*/NoDisplay=true/' "$HOME/$rel_path"
+    else echo "NoDisplay=true" >> "$HOME/$rel_path"; fi
 }
 
 run_hide_desktop_file() {
@@ -824,7 +818,10 @@ apply_user_configs() {
     
     mkdir -p "$HOME/Templates"
     touch "$HOME/Templates/new"
-    echo '#!/usr/bin/env bash' > "$HOME/Templates/new.sh" && chmod +x "$HOME/Templates/new.sh"
+    # 已经有的不动，用户可能改过
+    if [[ ! -e "$HOME/Templates/new.sh" && ! -L "$HOME/Templates/new.sh" ]]; then
+        echo '#!/usr/bin/env bash' > "$HOME/Templates/new.sh" && chmod +x "$HOME/Templates/new.sh"
+    fi
     
     if command -v flatpak >/dev/null 2>&1; then
         flatpak override --user --filesystem=xdg-data/themes 2>/dev/null || true
@@ -837,7 +834,9 @@ apply_user_configs() {
     
     mkdir -p "$HOME/.local/share" "$HOME/.local/bin"
     ln -sfn /usr/share/themes "$HOME/.local/share/themes"
-    if command -v kitty >/dev/null 2>&1; then ln -sfn /usr/bin/kitty "$HOME/.local/bin/xterm"; fi
+    if command -v kitty >/dev/null 2>&1; then
+        backup_file ".local/bin/xterm" && ln -sfn /usr/bin/kitty "$HOME/.local/bin/xterm"
+    fi
     
     run_hide_desktop_file
 
@@ -1027,7 +1026,12 @@ case "$1" in
     protect) manage_protection "add" "$2" ;;
     unprotect) manage_protection "remove" "$2" ;;
     protected-list) manage_protection "list" ;;
-    hide-icons) run_hide_desktop_file ;;
+    hide-icons)
+        run_hide_desktop_file
+        finish_backup
+        report_replaced_files
+        report_failed_files "$(_t "${#FAILED_FILES[@]} app icons were not hidden:" "有 ${#FAILED_FILES[@]} 个图标没有隐藏：")"
+        ;;
     *)
         echo -e "${C_BLU}Usage:${C_DEF} shorinniri {init|update|remove|protect|unprotect|protected-list|hide-icons}"
         echo -e "  ${C_CYA}protect <path>${C_DEF} - $(_t "Protect a config from updates (relative paths use HOME)" "保护指定的文件/目录不被更新覆盖 (相对路径基于家目录)")"
