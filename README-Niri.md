@@ -10,7 +10,7 @@
 
 ## 重要工具
 
-`shorinniri` 命令可以对 Shorin Niri 桌面进行 `init` 初始化、`update` 更新、`remove` 移除等操作。操作前都会备份配置文件到 `~/.cache` 下，如果你有东西被意外覆盖可以去找回。详情看 `shorinniri` 命令的帮助信息。
+`shorinniri` 命令可以对 Shorin Niri 桌面进行 `init` 初始化、`update` 更新、`remove` 移除等操作。操作前都会备份配置文件到 `~/.cache` 下，如果你有东西被意外覆盖可以去找回。`init` 替换了你原来的配置文件时，会在最后显示备份的位置。详情看 `shorinniri` 命令的帮助信息。
 
 ## AI 助手
 
@@ -64,8 +64,8 @@ yay -Rns litemiyu-bin
 
 ## 输入法
 
-- `Super+空格` 或者 `Ctrl+空格` 切换输入法。第一次使用输入法有可能无法使用，`Mod+F1` 开关一下输入法可以解决。
-- 切换为中文后输入时按下 `F4` 可以打开菜单。如果出现卡英文的情况可以试试按右 `Shift` 解决。
+- `Super+空格` 切换输入法。第一次使用输入法有可能无法使用，`Mod+F1` 开关一下输入法可以解决。
+- 切换为中文后，按左边或右边的 `Shift` 可以在中文和英文之间切换。输入时按下 `F4` 可以打开菜单。
 - 使用 `fcitx5-configtool` 命令或者打开应用菜单里的「fcitx5 配置」可以对输入法进行细节配置。
 - 如果输入法出现异常，[看这个页面](https://github.com/SHORiN-KiWATA/Shorin-ArchLinux-Guide/wiki/%E4%B8%AD%E6%96%87%E8%BE%93%E5%85%A5%E6%B3%95)，通常能解决问题，如果无法解决可以在交流群询问。
 
@@ -113,11 +113,27 @@ yay -Rns litemiyu-bin
 | `粘贴图片` | 剪贴板里有图片 | `Ctrl+Alt+V` |
 | `在此处打开 VSCode` | 安装了 VSCode | 无 |
 
-如果想添加自己的操作，把脚本放进 `~/.config/Thunar/actions/` 并给它执行权限即可，写法可以看[插件的说明](https://github.com/SHORiN-KiWATA/shorin-niri/blob/main/thunar-smart-actions/README.md)。
+如果想添加自己的操作，把脚本放进 `~/.config/Thunar/actions/` 并给它执行权限即可，写法可以看[插件的说明](https://github.com/SHORiN-KiWATA/thunar-smart-actions)。
+
+## Thunar 外观
+
+Thunar 的圆角外观写在 `~/.config/gtk-3.0/gtk.css` 里，你可以直接修改这个文件，`shorinniri update` 不会覆盖它。这套外观要配合 adw-gtk3 主题使用，换成别的主题时需要删除这个文件，否则 Thunar 里的字可能会看不清。
+
+如果只是想恢复 Thunar 原来的外观，需要先运行下面的命令，再删除这个文件，否则下次更新时会重新放进来：
+
+```bash
+shorinniri protect ~/.config/gtk-3.0/gtk.css
+```
 
 ## 图标主题
 
 文件夹和文件的图标会跟着壁纸变色：文件夹、侧边栏的小图标和文件上的角标用的是 Papirus，文件用的是 Adwaita。如果想全部用 Adwaita，打开 `~/.config/matugen/config.toml`，在 `[templates.gtk-folder]` 里换成注释掉的那一行 `input_path`，然后更换一次壁纸即可。
+
+`shorinniri update` 会更新这个配置文件。修改之前先运行下面的命令，更新时就会保留你的修改：
+
+```bash
+shorinniri protect ~/.config/matugen/config.toml
+```
 
 ## 安装和卸载软件
 
@@ -145,7 +161,7 @@ blur 相关的设置在 `~/.config/niri/blur.kdl` 里，不喜欢可以自己调
 
 <https://github.com/SHORiN-KiWATA/linuxqq-wayland-fix>
 
-为了解决 QQ 以 Wayland 运行时剪贴板与系统不互通（右键复制、粘贴图片和文件无效）、无法屏幕共享的问题，我自制了 linuxqq-wayland-fix，已经预装。从应用菜单的「QQ（Wayland修复版）」打开 QQ 即可。如果遇到异常，可以运行 `linuxqq-wayland-fix --doctor` 自检，或者到 GitHub 仓库提交 bug。
+为了解决 QQ 以 Wayland 运行时剪贴板与系统不互通（右键复制、粘贴图片和文件无效）、无法屏幕共享的问题，我自制了 linuxqq-wayland-fix。使用 shorin-arch-setup 安装桌面时，「Common Apps」的软件清单会默认勾选它；没有安装的话，可以运行 `yay -S linuxqq-wayland-fix`。安装后，从应用菜单的「QQ（Wayland修复版）」打开 QQ 即可。如果遇到异常，可以运行 `linuxqq-wayland-fix --doctor` 自检，或者到 GitHub 仓库提交 bug。
 
 ## 有趣实用的 TUI 软件
 
@@ -173,7 +189,7 @@ TUI 即基于终端的用户交互程序。
 
 ## 如果不想要了或者安装失败了可以回档
 
-如果你是用我的 shorin-arch-setup 脚本安装的，`/usr/local/bin` 下有两个脚本可以用来回档到运行脚本之前的状态：
+如果你是用我的 shorin-arch-setup 脚本安装的，并且根分区是 Btrfs，`/usr/local/bin` 下有两个脚本可以用来回档到运行脚本之前的状态（根分区是其他文件系统时没有这两个脚本）：
 
 - 回到安装桌面前：`shorin-de-undochange`
 - 回到运行脚本前：`shorin-undochange`

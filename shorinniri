@@ -55,7 +55,7 @@ TARGET_SOFTWARE=(
     "nautilus" "thunar" "file-roller" "gvfs-smb" "gvfs-mtp" "gvfs-gphoto2"
     "nautilus-open-any-terminal" "gnome-keyring" "tumbler" "poppler-glib"
     "ffmpegthumbnailer" "webp-pixbuf-loader" "libgsf" "xdg-desktop-portal-gtk" "icoextract" "python-pillow"
-    "gst-plugins-base" "gst-plugins-good" "gst-libav" "thunar-archive-plugin" "thunar-volman" "qt5-wayland"
+    "gst-plugins-base" "gst-plugins-good" "gst-libav" "thunar-archive-plugin" "thunar-volman" "thunar-smart-actions-git" "qt5-wayland"
     "qt6-wayland"
     # --- Standard CLI/GUI Packages ---
     "bat" "bazaar" "bluetui" "clipnotify" "eza" "fish" "starship" "zoxide"
@@ -74,7 +74,9 @@ TARGET_SOFTWARE=(
 
 # 系统级强制保护黑名单
 UPDATE_IGNORE=(
-    ".config/gtk-3.0"
+    ".config/gtk-3.0/bookmarks"
+    ".config/gtk-3.0/colors.css"
+    ".config/gtk-3.0/settings.ini"
     ".config/gtk-4.0"
     ".config/mimeapps.list"
     ".config/xdg-terminals.list"
@@ -626,6 +628,14 @@ cleanup_old_backups() {
     fi
 }
 
+# gtk.css 用的颜色名只有 adw-gtk3 主题里才有，用户换成别的主题时放进去，Thunar 的字会看不清。
+# adw-gtk 是以前亮色模式写错的名字，同步完以后 fix_light_theme 会把它改成 adw-gtk3
+can_add_gtk_css() {
+    local css="$HOME/.config/gtk-3.0/gtk.css"
+    [[ ! -e "$css" && ! -L "$css" ]] || return 1
+    [[ "$(gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null)" =~ ^\'adw-gtk(3|3-dark)?\'$ ]]
+}
+
 sync_dotfiles() {
     local mode="$1"
     local sync_count=0
@@ -648,6 +658,8 @@ sync_dotfiles() {
     while IFS= read -r -d '' file; do
         local rel_path="${file#./}"
         if [[ "$mode" == "update" ]] && is_ignored "$rel_path"; then ((skip_count++)); continue; fi
+        # 更新时只给没有 gtk.css 的用户放一份，已经有的不覆盖
+        if [[ "$mode" == "update" && "$rel_path" == ".config/gtk-3.0/gtk.css" ]] && ! can_add_gtk_css; then ((skip_count++)); continue; fi
         backup_and_copy "$TEMPLATE_DIR" "$rel_path"
         ((sync_count++))
     done < <(find . -type f -print0)
@@ -675,7 +687,7 @@ run_hide_desktop_file() {
     local apps_to_hide=(
         "lstopo.desktop" "avahi-discover.desktop" "qv4l2.desktop" "qvidcap.desktop" "bssh.desktop" "org.fcitx.Fcitx5.desktop"
         "org.fcitx.fcitx5-migrator.desktop" "xgps.desktop" "xgpsspeed.desktop" "gvim.desktop" "kbd-layout-viewer5.desktop"
-        "bvnc.desktop" "yazi.desktop" "btop.desktop" "vim.desktop" "nvim.desktop" "nvtop.desktop" "mpv.desktop"
+        "bvnc.desktop" "yazi.desktop" "btop.desktop" "vim.desktop" "org.neovim.nvim.desktop" "nvtop.desktop" "mpv.desktop"
         "org.gnome.Settings.desktop" "thunar-settings.desktop" "thunar-bulk-rename.desktop" "thunar-volman-settings.desktop"
         "clipse-gui.desktop" "waypaper.desktop" "xfce4-about.desktop" "cmake-gui.desktop" "assistant.desktop"
         "qdbusviewer.desktop" "linguist.desktop" "designer.desktop" "org.kde.drkonqi.coredump.gui.desktop"
@@ -737,6 +749,17 @@ apply_user_configs() {
     fi
     
     if [[ -f "$HOME/.config/gtk-3.0/bookmarks" ]]; then sed -i "s/shorin/$USER/g" "$HOME/.config/gtk-3.0/bookmarks" 2>/dev/null || true; fi
+
+    # niri 配置里的默认编辑器是 vim，没有安装时换成 neovim 或 nano
+    if ! command -v vim >/dev/null 2>&1; then
+        local editor
+        for editor in nvim nano; do
+            if command -v "$editor" >/dev/null 2>&1; then
+                sed -i "s/EDITOR \"vim\"/EDITOR \"$editor\"/" "$HOME/.config/niri/config.kdl"
+                break
+            fi
+        done
+    fi
     
     mkdir -p "$HOME/Templates"
     touch "$HOME/Templates/new"
@@ -786,6 +809,16 @@ apply_user_configs() {
     ok "$(_t "Environment initialization complete!" "环境初始化全部完成！")"
 }
 
+# 家目录里的 gtk.css 是不是原样的模板。以前发布过的两版（50331f9、19964ee）也算，用校验和辨认
+is_stock_gtk_css() {
+    cmp -s "$1" "$2" && return 0
+    case "$(sha256sum "$2" 2>/dev/null)" in
+        02570dbdf5acb7fde45dc9ec65a4d2166e9a91a18a7a57137152db5a8cf323a8*) return 0 ;;
+        59b67ea737033c8ea58d3911658fe9e978cb94b6a7541f1d2e680276b823e812*) return 0 ;;
+    esac
+    return 1
+}
+
 remove_dotfiles() {
     step "$(_t "Uninstall & Cleanup" "卸载与清理")"
     warn "$(_t "WARNING: This will remove all managed configs!" "警告：这将移除家目录下所有受管理的配置文件！")"
@@ -798,9 +831,14 @@ remove_dotfiles() {
     cd "$TEMPLATE_DIR" || exit 1
     
     local removed_count=0
+    local kept_gtk_css=false
     while IFS= read -r -d '' file; do
-        local dest_file="$HOME/${file#./}"
-        if [[ -e "$dest_file" || -L "$dest_file" ]]; then rm -f "$dest_file"; ((removed_count++)); fi
+        local rel_path="${file#./}"
+        local dest_file="$HOME/$rel_path"
+        [[ -e "$dest_file" || -L "$dest_file" ]] || continue
+        # 用户可能写了自己的 gtk.css，它和模板不同时保留，结束时告诉用户
+        if [[ "$rel_path" == ".config/gtk-3.0/gtk.css" ]] && ! is_stock_gtk_css "$file" "$dest_file"; then kept_gtk_css=true; continue; fi
+        rm -f "$dest_file"; ((removed_count++))
     done < <(find . -type f -print0)
     
     rm -f "$HOME/.config/niri/dms/colors.kdl" "$HOME/必看-Shorin-Niri使用方法.md" "$HOME/必看-shoirn-Niri使用方法.txt" 2>/dev/null
@@ -812,6 +850,9 @@ remove_dotfiles() {
     fi
     
     ok "$(_t "Cleanup complete! Removed $removed_count files." "配置清理完成！精准移除了 $removed_count 个核心配置文件。")"
+    if [[ "$kept_gtk_css" == true ]]; then
+        info "$(_t "Kept ~/.config/gtk-3.0/gtk.css because it differs from the one shipped with Shorin Niri. If you do not need it, run: rm ~/.config/gtk-3.0/gtk.css" "保留了 ~/.config/gtk-3.0/gtk.css，因为它和 Shorin Niri 自带的不一样。如果不需要，可以运行: rm ~/.config/gtk-3.0/gtk.css")"
+    fi
 
     # ==========================================
     # 新增：温柔地处理软件包卸载建议
@@ -865,6 +906,19 @@ fix_light_theme() {
         || warn "$(_t "Could not switch to the light theme. Run: gsettings set org.gnome.desktop.interface gtk-theme adw-gtk3" "没有改好亮色主题，可以手动运行: gsettings set org.gnome.desktop.interface gtk-theme adw-gtk3")"
 }
 
+# init 会替换已有的配置文件。真的有文件变了，才在最后提示备份在哪里。
+# 放在所有设置之后比较：有些文件复制以后还会再改，和原来的一样就不算
+report_replaced_files() {
+    local backup rel_path count=0
+    while IFS= read -r -d '' backup; do
+        rel_path="${backup#"$BACKUP_DIR"/}"
+        if [[ -L "$backup" ]] || ! cmp -s "$backup" "$HOME/$rel_path"; then ((count++)); fi
+    done < <(find "$BACKUP_DIR" \( -type f -o -type l \) -print0)
+    if (( count > 0 )); then
+        warn "$(_t "$count of your config files were replaced. The originals are saved in $BACKUP_DIR" "替换了 $count 个原来的配置文件，备份在 $BACKUP_DIR")"
+    fi
+}
+
 # ==========================================
 # 8. 路由入口
 # ==========================================
@@ -875,6 +929,7 @@ case "$1" in
         sync_dotfiles "init"
         setup_system_environment
         apply_user_configs 
+        report_replaced_files
         ;;
     update) 
         ask_for_sudo
