@@ -8,6 +8,7 @@ if [[ "$LANG" == zh_* ]]; then
     OPT_SUSPEND="挂起"
     OPT_REBOOT="重启"
     OPT_POWEROFF="关机"
+    MSG_LOCK_FAILED="锁屏没有成功，所以没有挂起"
 else
     OPT_LOCK="Lock"
     OPT_SCREEN_OFF="Screen Off"
@@ -15,6 +16,7 @@ else
     OPT_SUSPEND="Suspend"
     OPT_REBOOT="Reboot"
     OPT_POWEROFF="Shutdown"
+    MSG_LOCK_FAILED="Not suspended because the screen could not be locked"
 fi
 
 # 定义菜单项内容（使用换行符分隔）
@@ -35,7 +37,16 @@ case "$CHOICE" in
         niri msg action quit
     ;;
     "$OPT_SUSPEND")
-        niri msg action power-off-monitors && hyprlock -c ~/.config/niri/hyprlock.conf && systemctl suspend
+        # hyprlock 要到解锁以后才退出，所以放到后台，等 niri 报告已经锁屏再挂起，唤醒时才不会先露出桌面
+        niri msg action power-off-monitors
+        hyprlock -c ~/.config/niri/hyprlock.conf &
+        for _ in {1..50}; do
+            if [[ "$(loginctl show-session "$XDG_SESSION_ID" -p LockedHint --value)" == yes ]]; then
+                exec systemctl suspend
+            fi
+            sleep 0.1
+        done
+        notify-send "$OPT_SUSPEND" "$MSG_LOCK_FAILED"
     ;;
     "$OPT_REBOOT")
         systemctl reboot
