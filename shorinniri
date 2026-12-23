@@ -47,7 +47,7 @@ TARGET_SOFTWARE=(
     # --- Main Meta Package ---
     "shorin-niri-git" "xdg-desktop-portal-gnome" "cliphist-tui-git"
     # --- Desktop Extras & Media ---
-    "breeze-cursors" "mpv" "satty" "gpu-screen-recorder" "wf-recorder" "wl-screenrec-git" "imv" "niri-display-settings-git"
+    "breeze-cursors" "adw-gtk-theme" "mpv" "satty" "gpu-screen-recorder" "wf-recorder" "wl-screenrec-git" "imv" "niri-display-settings-git"
     # --- Fonts ---
     "noto-fonts" "noto-fonts-cjk" "noto-fonts-emoji" "ttf-googlesanscode-nerd"
     "$MAPLE_CN_PKG" "ttf-lxgw-wenkai-screen"
@@ -876,6 +876,13 @@ setup_ai_assistant() {
     fi
 }
 
+# 以前切换到亮色模式时，主题名写成了不存在的 adw-gtk。改成 adw-gtk3，不用等下次换壁纸才恢复。
+fix_light_theme() {
+    [[ "$(gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null)" == "'adw-gtk'" ]] || return 0
+    gsettings set org.gnome.desktop.interface gtk-theme "adw-gtk3" \
+        || warn "$(_t "Could not switch to the light theme. Run: gsettings set org.gnome.desktop.interface gtk-theme adw-gtk3" "没有改好亮色主题，可以手动运行: gsettings set org.gnome.desktop.interface gtk-theme adw-gtk3")"
+}
+
 # ==========================================
 # 8. 路由入口
 # ==========================================
@@ -892,6 +899,7 @@ case "$1" in
         manage_software
         sync_dotfiles "update" 
         setup_ai_assistant
+        fix_light_theme
         ;;
     remove) remove_dotfiles ;;
     protect) manage_protection "add" "$2" ;;
