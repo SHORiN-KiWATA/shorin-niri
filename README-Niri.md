@@ -103,6 +103,18 @@ yay -Rns litemiyu-bin
     yay -Rns rime-llm-translator-git
     ```
 
+## Thunar 右键菜单
+
+右键菜单里的一部分操作只在用得上的时候显示，这个功能由我自制的 Thunar 插件 `thunar-smart-actions` 提供，已经预装。
+
+| 操作 | 什么时候显示 | 快捷键 |
+|---|---|---|
+| `粘贴为链接` | 剪贴板里有复制的文件 | `Ctrl+Shift+V` |
+| `粘贴图片` | 剪贴板里有图片 | `Ctrl+Alt+V` |
+| `在此处打开 VSCode` | 安装了 VSCode | 无 |
+
+如果想添加自己的操作，把脚本放进 `~/.config/Thunar/actions/` 并给它执行权限即可，写法可以看[插件的说明](https://github.com/SHORiN-KiWATA/shorin-niri/blob/main/thunar-smart-actions/README.md)。
+
 ## 安装和卸载软件
 
 - `pac` 命令安装软件。安装 AUR 软件时使用 AI 审核安装脚本，不建议跳过该审核环节，AUR 是无审查的，脚本可能存在风险。
