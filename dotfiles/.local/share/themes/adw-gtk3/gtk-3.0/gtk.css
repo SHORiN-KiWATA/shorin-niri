@@ -1,0 +1,3 @@
+/* 亮色主题：先导入软件包 adw-gtk-theme 里的样式，再导入跟着壁纸变化的颜色。 */
+@import url("/usr/share/themes/adw-gtk3/gtk-3.0/gtk.css");
+@import url("../../../../../.config/gtk-3.0/colors.css");
