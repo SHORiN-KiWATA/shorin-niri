@@ -145,7 +145,7 @@ blur 相关的设置在 `~/.config/niri/blur.kdl` 里，不喜欢可以自己调
 
 <https://github.com/SHORiN-KiWATA/linuxqq-wayland-fix>
 
-为了解决 QQ 以 Wayland 运行时剪贴板与系统不互通（右键复制、粘贴图片和文件无效）、无法屏幕共享的问题，我自制了 linuxqq-wayland-fix，已经预装。从应用菜单的「QQ（Wayland修复版）」打开 QQ 即可。如果遇到异常，可以运行 `linuxqq-wayland-fix --doctor` 自检，或者到 GitHub 仓库提交 bug。
+为了解决 QQ 以 Wayland 运行时剪贴板与系统不互通（右键复制、粘贴图片和文件无效）、无法屏幕共享的问题，我自制了 linuxqq-wayland-fix。使用 shorin-arch-setup 安装桌面时，「Common Apps」的软件清单会默认勾选它；没有安装的话，可以运行 `yay -S linuxqq-wayland-fix`。安装后，从应用菜单的「QQ（Wayland修复版）」打开 QQ 即可。如果遇到异常，可以运行 `linuxqq-wayland-fix --doctor` 自检，或者到 GitHub 仓库提交 bug。
 
 ## 有趣实用的 TUI 软件
 
