@@ -107,7 +107,9 @@ input_path = '~/.config/matugen/templates/niri-colors.kdl'
 output_path = '~/.config/niri/colors.kdl'
 
 [templates.gtk-folder]
-input_path = '~/.config/matugen/templates/gtk-folder/recolor.sh'
+input_path = '~/.config/matugen/templates/gtk-folder-papirus.sh'
+# 全部用 Adwaita 的图标：
+#input_path = '~/.config/matugen/templates/gtk-folder/recolor.sh'
 output_path = '~/.cache/matugen/recoloricons.sh'
 post_hook = 'bash ~/.cache/matugen/recoloricons.sh &'
 

@@ -115,6 +115,10 @@ yay -Rns litemiyu-bin
 
 如果想添加自己的操作，把脚本放进 `~/.config/Thunar/actions/` 并给它执行权限即可，写法可以看[插件的说明](https://github.com/SHORiN-KiWATA/shorin-niri/blob/main/thunar-smart-actions/README.md)。
 
+## 图标主题
+
+文件夹和文件的图标会跟着壁纸变色：文件夹、侧边栏的小图标和文件上的角标用的是 Papirus，文件用的是 Adwaita。如果想全部用 Adwaita，打开 `~/.config/matugen/config.toml`，在 `[templates.gtk-folder]` 里换成注释掉的那一行 `input_path`，然后更换一次壁纸即可。
+
 ## 安装和卸载软件
 
 - `pac` 命令安装软件。安装 AUR 软件时使用 AI 审核安装脚本，不建议跳过该审核环节，AUR 是无审查的，脚本可能存在风险。
