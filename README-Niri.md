@@ -117,7 +117,9 @@ yay -Rns litemiyu-bin
 
 ## Thunar 外观
 
-Thunar 的圆角外观写在 `~/.config/gtk-3.0/gtk.css` 里，你可以直接修改这个文件，`shorinniri update` 不会覆盖它。如果想恢复 Thunar 原来的外观，需要删除这个文件，再运行下面的命令，否则下次更新时会重新放进来：
+Thunar 的圆角外观写在 `~/.config/gtk-3.0/gtk.css` 里，你可以直接修改这个文件，`shorinniri update` 不会覆盖它。这套外观要配合 adw-gtk3 主题使用，换成别的主题时需要删除这个文件，否则 Thunar 里的字可能会看不清。
+
+如果只是想恢复 Thunar 原来的外观，需要先运行下面的命令，再删除这个文件，否则下次更新时会重新放进来：
 
 ```bash
 shorinniri protect ~/.config/gtk-3.0/gtk.css
