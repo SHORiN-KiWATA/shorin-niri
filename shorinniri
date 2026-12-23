@@ -814,7 +814,10 @@ remove_dotfiles() {
     
     local removed_count=0
     while IFS= read -r -d '' file; do
-        local dest_file="$HOME/${file#./}"
+        local rel_path="${file#./}"
+        local dest_file="$HOME/$rel_path"
+        # 用户可能写了自己的 gtk.css，它和模板不同时保留
+        if [[ "$rel_path" == ".config/gtk-3.0/gtk.css" ]] && ! cmp -s "$file" "$dest_file"; then continue; fi
         if [[ -e "$dest_file" || -L "$dest_file" ]]; then rm -f "$dest_file"; ((removed_count++)); fi
     done < <(find . -type f -print0)
     
