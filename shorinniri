@@ -809,6 +809,16 @@ apply_user_configs() {
     ok "$(_t "Environment initialization complete!" "环境初始化全部完成！")"
 }
 
+# 家目录里的 gtk.css 是不是原样的模板。以前发布过的两版（50331f9、19964ee）也算，用校验和辨认
+is_stock_gtk_css() {
+    cmp -s "$1" "$2" && return 0
+    case "$(sha256sum "$2" 2>/dev/null)" in
+        02570dbdf5acb7fde45dc9ec65a4d2166e9a91a18a7a57137152db5a8cf323a8*) return 0 ;;
+        59b67ea737033c8ea58d3911658fe9e978cb94b6a7541f1d2e680276b823e812*) return 0 ;;
+    esac
+    return 1
+}
+
 remove_dotfiles() {
     step "$(_t "Uninstall & Cleanup" "卸载与清理")"
     warn "$(_t "WARNING: This will remove all managed configs!" "警告：这将移除家目录下所有受管理的配置文件！")"
@@ -821,12 +831,14 @@ remove_dotfiles() {
     cd "$TEMPLATE_DIR" || exit 1
     
     local removed_count=0
+    local kept_gtk_css=false
     while IFS= read -r -d '' file; do
         local rel_path="${file#./}"
         local dest_file="$HOME/$rel_path"
-        # 用户可能写了自己的 gtk.css，它和模板不同时保留
-        if [[ "$rel_path" == ".config/gtk-3.0/gtk.css" ]] && ! cmp -s "$file" "$dest_file"; then continue; fi
-        if [[ -e "$dest_file" || -L "$dest_file" ]]; then rm -f "$dest_file"; ((removed_count++)); fi
+        [[ -e "$dest_file" || -L "$dest_file" ]] || continue
+        # 用户可能写了自己的 gtk.css，它和模板不同时保留，结束时告诉用户
+        if [[ "$rel_path" == ".config/gtk-3.0/gtk.css" ]] && ! is_stock_gtk_css "$file" "$dest_file"; then kept_gtk_css=true; continue; fi
+        rm -f "$dest_file"; ((removed_count++))
     done < <(find . -type f -print0)
     
     rm -f "$HOME/.config/niri/dms/colors.kdl" "$HOME/必看-Shorin-Niri使用方法.md" "$HOME/必看-shoirn-Niri使用方法.txt" 2>/dev/null
@@ -838,6 +850,9 @@ remove_dotfiles() {
     fi
     
     ok "$(_t "Cleanup complete! Removed $removed_count files." "配置清理完成！精准移除了 $removed_count 个核心配置文件。")"
+    if [[ "$kept_gtk_css" == true ]]; then
+        info "$(_t "Kept ~/.config/gtk-3.0/gtk.css because it differs from the one shipped with Shorin Niri. If you do not need it, run: rm ~/.config/gtk-3.0/gtk.css" "保留了 ~/.config/gtk-3.0/gtk.css，因为它和 Shorin Niri 自带的不一样。如果不需要，可以运行: rm ~/.config/gtk-3.0/gtk.css")"
+    fi
 
     # ==========================================
     # 新增：温柔地处理软件包卸载建议
