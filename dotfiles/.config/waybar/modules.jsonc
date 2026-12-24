@@ -204,8 +204,7 @@
     "tooltip-format": "左键：软件启动菜单\n右键：打开终端",
     "format": "",
     "on-click": "fuzzel",
-    "on-click-right":"kitty || ghostty || alacritty || foot || konsole",
-    "on-click-middle": "~/.config/scripts/niri_auto_blur_bg.sh || pkill -f niri_auto_blur_bg.sh"
+    "on-click-right":"kitty || ghostty || alacritty || foot || konsole"
   },
   //电源菜单
   "group/powermenu": {
