@@ -47,7 +47,3 @@ end
 function raw
 	command ~/.config/scripts/random-anime-wallpaper.sh $argv
 end
-
-# Added by LM Studio CLI (lms)
-set -gx PATH $PATH /home/shorin/.lmstudio/bin
-# End of LM Studio CLI section
