@@ -192,9 +192,12 @@ manage_software() {
     fi
 
     # ======== 2. 安装缺失软件 ========
+    # r14 开始由插件提供原先保存在 dotfiles 里的菜单。
+    local thunar_min='thunar-smart-actions-git>=r14'
     local to_install=()
     for pkg in "${TARGET_SOFTWARE[@]}"; do
-        if ! pacman -Qq "$pkg" >/dev/null 2>&1; then to_install+=("$pkg"); fi
+        if ! pacman -Qq "$pkg" >/dev/null 2>&1 ||
+                { [[ $pkg == thunar-smart-actions-git ]] && ! pacman -T "$thunar_min" >/dev/null; }; then to_install+=("$pkg"); fi
     done
     
     if [ ${#to_install[@]} -eq 0 ]; then
@@ -208,7 +211,8 @@ manage_software() {
         # --- 新增：后置严谨验证环节 ---
         local failed_pkgs=()
         for pkg in "${to_install[@]}"; do
-            if ! pacman -Qq "$pkg" >/dev/null 2>&1; then 
+            if ! pacman -Qq "$pkg" >/dev/null 2>&1 ||
+                { [[ $pkg == thunar-smart-actions-git ]] && ! pacman -T "$thunar_min" >/dev/null; }; then
                 failed_pkgs+=("$pkg")
             fi
         done
