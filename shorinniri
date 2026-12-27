@@ -785,6 +785,17 @@ setup_system_environment() {
 }
 EOF
     sudo chmod 755 "$POL_DIR"; sudo chmod 644 "$POL_DIR/policies.json"
+
+    # 中键：策略文件不支持 middlemouse 开头的设置，所以写成系统默认值
+    local PREF_DIR="/etc/firefox/defaults/pref"
+    sudo mkdir -p "$PREF_DIR"
+    sudo tee "$PREF_DIR/shorin-middle-click.js" > /dev/null << 'EOF'
+// 中键自动滚动，像 Windows 那样；同时关闭中键粘贴。这里只是默认值，about:config 里改过的以用户的为准
+pref("general.autoScroll", true);
+pref("middlemouse.paste", false);
+EOF
+    sudo chmod 755 "/etc/firefox/defaults" "$PREF_DIR"
+    sudo chmod 644 "$PREF_DIR/shorin-middle-click.js"
 }
 
 apply_user_configs() {
@@ -919,6 +930,10 @@ remove_dotfiles() {
     rm -f "$HOME/.config/niri/dms/colors.kdl" "$HOME/必看-Shorin-Niri使用方法.md" "$HOME/必看-shoirn-Niri使用方法.txt" 2>/dev/null
     rmdir "$HOME/.config/niri/dms" 2>/dev/null
     
+    if [[ -f "/etc/firefox/defaults/pref/shorin-middle-click.js" ]]; then
+        sudo rm -f "/etc/firefox/defaults/pref/shorin-middle-click.js"
+        sudo rmdir "/etc/firefox/defaults/pref" "/etc/firefox/defaults" 2>/dev/null
+    fi
     if [[ -f "/etc/firefox/policies/policies.json" ]]; then
         sudo rm -f "/etc/firefox/policies/policies.json"
         sudo rmdir "/etc/firefox/policies" "/etc/firefox" 2>/dev/null
