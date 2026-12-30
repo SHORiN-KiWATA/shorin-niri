@@ -222,9 +222,9 @@ window-rule {
     open-focused false
 }
 
-// 忽略grid
+// 忽略grid。steam 要写上标题，只匹配好友上线、游戏之类的通知，不然登录界面和主窗口也会被匹配到
 window-rule {
-    match app-id="^steam$"
+    match app-id="^steam$" title=r#"^notificationtoasts_\d+_desktop$"#
     match app-id="one.alynx.showmethekey"
     ignore-grid-overview true
 }
