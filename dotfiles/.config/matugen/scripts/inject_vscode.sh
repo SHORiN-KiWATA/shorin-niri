@@ -75,12 +75,21 @@ if [ -s "$VSCODE_SETTINGS" ]; then
 fi
 
 # 3. 合并: 个人设置保留, 颜色 key 由 matugen 覆盖
+#    先收回上次写的那些(值没被改过的), 因为浅色比深色多写一些, 不收回会留到深色里
+PREVIOUS_COLORS="${PREVIOUS_COLORS:-$HOME/.cache/matugen/vscode-previous.json}"
+previous=/dev/null
+jq -e . "$PREVIOUS_COLORS" >/dev/null 2>&1 && previous="$PREVIOUS_COLORS"
 tmp=$(mktemp "${VSCODE_SETTINGS}.XXXXXX") || fail "mktemp 失败"
 trap 'rm -f "$tmp"' EXIT
 if printf '%s' "$base_json" \
-   | jq -s --slurpfile colors "$GENERATED_COLORS" '.[0] * $colors[0]' > "$tmp" \
+   | jq -s --slurpfile colors "$GENERATED_COLORS" --slurpfile old "$previous" '
+       def leaves: [paths(type != "object")] | map(select(all(.[]; type == "string")));
+       (.[0]) as $now
+       | reduce (($old[0] // {}) | leaves)[] as $p ($now; if getpath($p) == ($old[0] | getpath($p)) then delpaths([$p]) else . end)
+       | . * $colors[0]' > "$tmp" \
    && [ -s "$tmp" ] && jq -e . "$tmp" >/dev/null 2>&1; then
     cat "$tmp" > "$VSCODE_SETTINGS"      # 保留原 inode/权限, 避免 VS Code 丢监听
+    cp "$GENERATED_COLORS" "$PREVIOUS_COLORS"
     log "✅ VS Code 颜色已更新"
 else
     fail "合并失败, settings.json 未改动"

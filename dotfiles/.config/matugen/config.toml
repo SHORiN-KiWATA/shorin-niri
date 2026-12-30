@@ -9,7 +9,8 @@ post_hook='rm ~/.config/waybar-niri-Win11Like/colors.css && ln -s ~/.config/wayb
 [templates.pywalfox]
 input_path = '~/.config/matugen/templates/pywalfox-colors.json'
 output_path = '~/.cache/wal/colors.json'
-post_hook = 'pywalfox update &'
+# 扩展在深色和浅色时用不同编号的颜色，所以先告诉它是哪一种，再让它重新读。
+post_hook = '(pywalfox {{mode}} && pywalfox update) &'
 
 [templates.fuzzel]
 input_path = '~/.config/matugen/templates/fuzzel.ini'

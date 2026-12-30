@@ -209,13 +209,12 @@ fi
 echo "$WALLPAPER" > "$LAST_PROCESSED_WALL_FILE"
 
 # --- 7. 刷新 GNOME 主题设置 ---
+# GTK 3 要把主题换过去再换回来才会重新读颜色。深浅不要来回换：没有用，跟着系统深浅走的程序会闪一下。
 if [ "$MODE" == "light" ]; then
-    gsettings set org.gnome.desktop.interface color-scheme "prefer-dark"
     gsettings set org.gnome.desktop.interface color-scheme "prefer-light"
     gsettings set org.gnome.desktop.interface gtk-theme "adw-gtk3-dark"
     gsettings set org.gnome.desktop.interface gtk-theme "adw-gtk3"
 else
-    gsettings set org.gnome.desktop.interface color-scheme "prefer-light"
     gsettings set org.gnome.desktop.interface color-scheme "prefer-dark"
     gsettings set org.gnome.desktop.interface gtk-theme "adw-gtk3"
     gsettings set org.gnome.desktop.interface gtk-theme "adw-gtk3-dark"
