@@ -208,6 +208,9 @@ binds {
     Mod+Ctrl+Page_Up hotkey-overlay-title=null  { move-column-to-workspace-up; }
     Mod+Ctrl+U         { move-column-to-workspace-down; }
     Mod+Ctrl+I         { move-column-to-workspace-up; }
+    // 在下方、上方新建工作区，并把窗口移过去
+    Mod+Ctrl+Shift+U hotkey-overlay-title="移到下方的新工作区 Move window to new workspace below" { move-window-to-new-workspace-below; }
+    Mod+Ctrl+Shift+I hotkey-overlay-title="移到上方的新工作区 Move window to new workspace above" { move-window-to-new-workspace-above; }
 
     // You can bind mouse wheel scroll ticks using the following syntax.
     // These binds will change direction based on the natural-scroll setting.
@@ -325,6 +328,9 @@ binds {
 
     Mod+F  hotkey-overlay-title="最大化 maximize" { maximize-column; }
     Mod+Alt+F hotkey-overlay-title="全屏 fullscreen"  { fullscreen-window; }
+    // 假全屏：程序以为自己全屏了，窗口大小不变。录制网页演示、看视频时有用
+    Mod+Shift+F hotkey-overlay-title="假全屏 Fake fullscreen" { toggle-windowed-fullscreen; }
+    Mod+Shift+F11 hotkey-overlay-title=null { toggle-windowed-fullscreen; }
     Mod+M  hotkey-overlay-title="最小化 Minimize" { minimize-window; }
 
     // Expand the focused column to space not taken up by other fully visible columns.
@@ -408,5 +414,11 @@ binds {
 
     // moving the mouse or pressing any other key.
     Mod+Shift+P  hotkey-overlay-title="电源菜单 powermenu" { spawn "~/.config/niri/scripts/powermenu"; }
+
+    // 动态投屏：录屏或共享屏幕时选择“niri 动态录屏目标”，之后用这几个键随时切换要共享的内容
+    // 录屏选择器里没有这一项时，说明 niri 版本还不支持，这几个键不起作用
+    Mod+Shift+M hotkey-overlay-title="动态投屏：当前显示器 Cast focused monitor" { set-dynamic-cast-monitor; }
+    Mod+Shift+W hotkey-overlay-title="动态投屏：当前窗口 Cast focused window" { set-dynamic-cast-window; }
+    Mod+Shift+C hotkey-overlay-title="动态投屏：清空 Clear cast target" { clear-dynamic-cast-target; }
 
 }

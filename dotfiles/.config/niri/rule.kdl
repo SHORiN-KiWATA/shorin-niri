@@ -20,6 +20,8 @@ window-rule {
     clip-to-geometry true
     // 禁止边框画到背景里
     draw-border-with-background false
+    // 窗口全屏时开启 VRR。还要在 output.kdl 的显示器里写 variable-refresh-rate on-demand=true
+    variable-refresh-rate "fullscreen-only"
 }
 // 取消图片预览、视频播放器之类的透明度，并且以浮动模式打开
 window-rule {
@@ -205,7 +207,9 @@ window-rule {
     match app-id=r#"^org\.gnome\.World\.Secrets$"#
 //    match app-id="wechat"
     match app-id="^WebApp-GeminiAiStudio1566$"
-    block-out-from "screen-capture"
+    // hide：录屏和截图工具里看不到这个窗口，会露出它后面的内容。去掉 kind="hide" 就改成黑块
+    // niri 自带的选区截图（Mod+Alt+A）仍然能截到它
+    block-out-from "screen-capture" kind="hide"
 
     // Use this instead if you want them visible on third-party screenshot tools.
     // block-out-from "screencast"

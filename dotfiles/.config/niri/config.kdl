@@ -158,6 +158,8 @@ input {
     // Focus windows and outputs automatically when moving the mouse into them.
     // Setting max-scroll-amount="0%" makes it work only on windows already fully on screen.
     //focus-follows-mouse max-scroll-amount="50%"
+    // 只有鼠标移到另一个显示器时，焦点才跟过去；在同一个显示器里移动不会换窗口
+    //focus-follows-mouse outputs-only=true
 }
 
 // 关闭中键粘贴（选中即复制的主选区），Ctrl+C / Ctrl+V 不受影响。改动只对之后新开的应用生效

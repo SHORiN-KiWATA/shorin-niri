@@ -3,6 +3,8 @@ output "eDP-1"{
     mode "2560x1440@165"
 	scale 1.3
 	position x=0 y=0
+	// 只在需要时开启 VRR，配合 rule.kdl 里的 variable-refresh-rate "fullscreen-only"
+	variable-refresh-rate on-demand=true
 
 }
 output "DP-2"{
@@ -11,6 +13,8 @@ output "DP-2"{
 	scale 1
 	position x=0 y=0
     focus-at-startup
+	// 只在需要时开启 VRR，配合 rule.kdl 里的 variable-refresh-rate "fullscreen-only"
+	variable-refresh-rate on-demand=true
 
 }
 
