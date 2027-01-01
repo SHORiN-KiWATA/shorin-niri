@@ -67,7 +67,7 @@ TARGET_SOFTWARE=(
     "python-gobject" "rsync"
     # --- AUR Specific Packages ---
     "shorin-contrib-git" "ddcutil-service" "python-pywalfox"
-    "waypaper" "wl-longshot-git" "shorin-screenrec-menu-git" "shorin-proton-wrapper-git"
+    "waypaper" "wl-longshot-git" "shorin-screenrec-menu-git" "jieqiao-bin"
     
     # --- Input Method ---
     "fcitx5-shorin-patched-git" "fcitx5-configtool" "fcitx5-gtk" "fcitx5-qt" "fcitx5-rime" "rime-ice-git" "rime-wubi" "rime-wanxiang-gram-zh-hans" "rime-llm-translator-git"
@@ -178,6 +178,7 @@ manage_software() {
             for new_pkg in "${TARGET_SOFTWARE[@]}"; do
                 if [[ "$old_pkg" == "$new_pkg" ]]; then found=1; break; fi
             done
+            [[ $old_pkg == shorin-proton-wrapper-git || $old_pkg == jieqiao-git ]] && found=1  # 和 jieqiao-bin 是同一个软件
             if [[ $found -eq 0 ]] && pacman -Qq "$old_pkg" >/dev/null 2>&1; then
                 deprecated+=("$old_pkg")
             fi
@@ -196,6 +197,8 @@ manage_software() {
     local thunar_min='thunar-smart-actions-git>=r14'
     local to_install=()
     for pkg in "${TARGET_SOFTWARE[@]}"; do
+        # jieqiao-git 和改名前的 shorin-proton-wrapper-git 也算。它们互相冲突，不跳过的话整批都装不上
+        [[ $pkg == jieqiao-bin ]] && pacman -Qq shorin-proton-wrapper >/dev/null 2>&1 && continue
         if ! pacman -Qq "$pkg" >/dev/null 2>&1 ||
                 { [[ $pkg == thunar-smart-actions-git ]] && ! pacman -T "$thunar_min" >/dev/null; }; then to_install+=("$pkg"); fi
     done
@@ -243,6 +246,8 @@ manage_software() {
     # --- 修复：只把真正安装成功的软件写入缓存，防止由于失败导致下次跳过检测 ---
     local actually_installed=()
     for pkg in "${TARGET_SOFTWARE[@]}"; do
+        # 记下真正装着的那个包名，卸载时才列得出来
+        [[ $pkg == jieqiao-bin ]] && pkg=$(pacman -Qq shorin-proton-wrapper 2>/dev/null)
         if pacman -Qq "$pkg" >/dev/null 2>&1; then 
             actually_installed+=("$pkg")
         fi
@@ -959,6 +964,8 @@ remove_dotfiles() {
 
         # 过滤出当前系统中仍然安装着的包
         for pkg in "${cached_pkgs[@]}"; do
+            # 名单里的包名可能已经换成了别的，用现在装着的那个
+            [[ $pkg == shorin-proton-wrapper-git || $pkg == jieqiao-* ]] && pkg=$(pacman -Qq shorin-proton-wrapper 2>/dev/null)
             if pacman -Qq "$pkg" >/dev/null 2>&1; then
                 installed_pkgs+=("$pkg")
             fi
