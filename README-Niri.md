@@ -36,7 +36,7 @@ shorin-niri 支持让 AI 在不影响你使用的情况下操作你的电脑。L
 litemiyu shellhook uninstall --shell fish
 
 # 然后删除包
-yay -Rns litemiyu-bin
+yay -Rns mi-agent-bin
 ```
 
 ## 重要按键

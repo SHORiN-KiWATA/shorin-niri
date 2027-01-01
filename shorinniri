@@ -62,7 +62,7 @@ TARGET_SOFTWARE=(
     "bat" "bazaar" "bluetui" "clipnotify" "eza" "fish" "starship" "zoxide"
     "chafa" "timg" "imagemagick" "waifu2x-ncnn-vulkan" "jq" "pacman-contrib"
     "wlsunset" "pavucontrol" "downgrade" "strace" "xdg-terminal-exec" "kitty" "firefox"
-    "fastfetch" "btop" "gdu" "litemiyu-bin"
+    "fastfetch" "btop" "gdu" "mi-agent-bin"
     # --- Computer Use (niri-agent 技能要用：niri msg agent ui 读窗口的控件要 PyGObject，niri msg agent firefox 同步登录状态要 rsync) ---
     "python-gobject" "rsync"
     # --- AUR Specific Packages ---
@@ -179,6 +179,7 @@ manage_software() {
                 if [[ "$old_pkg" == "$new_pkg" ]]; then found=1; break; fi
             done
             [[ $old_pkg == shorin-proton-wrapper-git || $old_pkg == jieqiao-git ]] && found=1  # 和 jieqiao-bin 是同一个软件
+            [[ $old_pkg == litemiyu-bin ]] && found=1  # 改名成了 mi-agent-bin
             if [[ $found -eq 0 ]] && pacman -Qq "$old_pkg" >/dev/null 2>&1; then
                 deprecated+=("$old_pkg")
             fi
@@ -199,6 +200,8 @@ manage_software() {
     for pkg in "${TARGET_SOFTWARE[@]}"; do
         # jieqiao-git 和改名前的 shorin-proton-wrapper-git 也算。它们互相冲突，不跳过的话整批都装不上
         [[ $pkg == jieqiao-bin ]] && pacman -Qq shorin-proton-wrapper >/dev/null 2>&1 && continue
+        # mi 以前叫 LiteMiyu，两个包都提供 litemiyu 这个名字，也互相冲突
+        [[ $pkg == mi-agent-bin ]] && pacman -Qq litemiyu >/dev/null 2>&1 && continue
         if ! pacman -Qq "$pkg" >/dev/null 2>&1 ||
                 { [[ $pkg == thunar-smart-actions-git ]] && ! pacman -T "$thunar_min" >/dev/null; }; then to_install+=("$pkg"); fi
     done
@@ -248,6 +251,7 @@ manage_software() {
     for pkg in "${TARGET_SOFTWARE[@]}"; do
         # 记下真正装着的那个包名，卸载时才列得出来
         [[ $pkg == jieqiao-bin ]] && pkg=$(pacman -Qq shorin-proton-wrapper 2>/dev/null)
+        [[ $pkg == mi-agent-bin ]] && pkg=$(pacman -Qq litemiyu 2>/dev/null)
         if pacman -Qq "$pkg" >/dev/null 2>&1; then 
             actually_installed+=("$pkg")
         fi
@@ -966,6 +970,7 @@ remove_dotfiles() {
         for pkg in "${cached_pkgs[@]}"; do
             # 名单里的包名可能已经换成了别的，用现在装着的那个
             [[ $pkg == shorin-proton-wrapper-git || $pkg == jieqiao-* ]] && pkg=$(pacman -Qq shorin-proton-wrapper 2>/dev/null)
+            [[ $pkg == litemiyu-bin || $pkg == mi-agent-bin ]] && pkg=$(pacman -Qq litemiyu 2>/dev/null)
             if pacman -Qq "$pkg" >/dev/null 2>&1; then
                 installed_pkgs+=("$pkg")
             fi
