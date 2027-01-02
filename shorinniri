@@ -425,6 +425,8 @@ report_invalid_ignore_rules() {
 is_ignored() {
     local target_path="$1"
     local ignore_rule
+    # LiteMiyu 改名为 mi 以后配置目录也换了。保护了旧目录里的，新目录里的同一个文件也算
+    if [[ "$target_path" == .mi-agent/config/* ]] && is_ignored ".config/litemiyu/${target_path#.mi-agent/config/}"; then return 0; fi
     for ignore_rule in "${ALL_IGNORES[@]}"; do
         if [[ "$target_path" == "$ignore_rule" || "$target_path" == "$ignore_rule/"* ]]; then
             return 0
@@ -710,6 +712,12 @@ can_add_gtk_css() {
     [[ "$(gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null)" =~ ^\'adw-gtk(3|3-dark)?\'$ ]]
 }
 
+# 还在用 LiteMiyu，或者它的数据还没有迁移到 mi
+is_litemiyu_in_use() {
+    [[ ! -e "$HOME/.mi-agent/config/config.toml" ]] || return 1
+    [[ -e "$HOME/.config/litemiyu/config.toml" ]] || pacman -Qq litemiyu-bin >/dev/null 2>&1
+}
+
 sync_dotfiles() {
     local mode="$1"
     local sync_count=0
@@ -731,12 +739,15 @@ sync_dotfiles() {
     cd "$TEMPLATE_DIR" || exit 1
     
     while IFS= read -r -d '' file; do
-        local rel_path="${file#./}"
+        local rel_path="${file#./}" src_file="$TEMPLATE_DIR/${file#./}"
+        # 还在用 LiteMiyu 时放在它的目录里，以后由 mi 的迁移一起搬走
+        if [[ "$rel_path" == .mi-agent/config/* ]] && is_litemiyu_in_use; then rel_path=".config/litemiyu/${rel_path#.mi-agent/config/}"; fi
         if [[ "$mode" == "update" ]] && is_ignored "$rel_path"; then ((skip_count++)); continue; fi
         # 更新时只给没有 gtk.css 的用户放一份，已经有的不覆盖
         if [[ "$mode" == "update" && "$rel_path" == ".config/gtk-3.0/gtk.css" ]] && ! can_add_gtk_css; then ((skip_count++)); continue; fi
-        if backup_and_copy "$TEMPLATE_DIR/$rel_path" "$rel_path"; then ((sync_count++)); fi
+        if backup_and_copy "$src_file" "$rel_path"; then ((sync_count++)); fi
     done < <(find . -type f -print0)
+    if [[ -f "$HOME/.mi-agent/config/skills/niri-agent/SKILL.md" ]] && ! is_litemiyu_in_use; then remove_old_skill; fi
     ok "$(_t "Synced $sync_count files successfully. (Skipped $skip_count files)" "成功同步 $sync_count 个文件。(跳过了 $skip_count 个受保护文件)")"
 }
 
@@ -912,6 +923,25 @@ remove_file() {
     return 1
 }
 
+# niri-agent 技能以前放在 LiteMiyu 的配置目录里，mi 不读那里。只移除原样的，以前发布过的几版用校验和辨认
+remove_old_skill() {
+    local dir=".config/litemiyu/skills/niri-agent" file
+    for file in SKILL.md agent-firefox agent-ui; do
+        [[ -f "$HOME/$dir/$file" ]] && ! is_ignored "$dir/$file" || continue
+        # 用符号链接管理配置的，新旧两个目录可能是同一个
+        [[ "$HOME/$dir/$file" -ef "$HOME/.mi-agent/config/skills/niri-agent/$file" ]] && continue
+        case "$(sha256sum "$HOME/$dir/$file" 2>/dev/null)" in
+            455419bda86559cd60296e2ce84368e9f026333d0aee949317c61be610b8a368*|\
+            571dcb2d0f660673c297c5f847d423289976dfe9b442d79bb18c234532b32297*|\
+            bb502a287fbfc11cf9d6f35a4052bff321d95ad61c7acc4b59d75be596022b27*|\
+            7d6117947cbb2457de7e4d38f03499791b43d948ef36bda272e22194ebeaed78*|\
+            9f932dab9eb0f798b9e176aa6fbc8c37fae34d40269c8d53ea29726be50cbf3a*)
+                backup_file "$dir/$file" && remove_file "$HOME/$dir/$file" ;;
+        esac
+    done
+    rmdir "$HOME/$dir" "$HOME/.config/litemiyu/skills" "$HOME/.config/litemiyu" 2>/dev/null
+}
+
 remove_dotfiles() {
     step "$(_t "Uninstall & Cleanup" "卸载与清理")"
     warn "$(_t "WARNING: This will remove all managed configs!" "警告：这将移除家目录下所有受管理的配置文件！")"
@@ -935,6 +965,7 @@ remove_dotfiles() {
         if [[ "$rel_path" == ".config/gtk-3.0/gtk.css" ]] && ! is_stock_gtk_css "$file" "$dest_file"; then kept_gtk_css=true; continue; fi
         if backup_file "$rel_path" && remove_file "$dest_file"; then ((removed_count++)); fi
     done < <(find . -type f -print0)
+    remove_old_skill
     
     rm -f "$HOME/.config/niri/dms/colors.kdl" "$HOME/必看-Shorin-Niri使用方法.md" "$HOME/必看-shoirn-Niri使用方法.txt" 2>/dev/null
     rmdir "$HOME/.config/niri/dms" 2>/dev/null
@@ -993,14 +1024,23 @@ remove_dotfiles() {
     fi
 }
 
-# 终端里的 AI 助手：把 LiteMiyu 集成进 fish（终端里打字直接对话）。
+# 终端里的 AI 助手：把 mi 集成进 fish（终端里打字直接对话）。
 # init 和 update 都跑：以前装的是旧版 Miyu，它的终端集成留在 ~/.config/fish/conf.d/miyu.fish 里，
 # 旧的 miyu 包卸掉以后每按一次回车都会报错。--replace 会先停用旧的那一份（文件改名、不删），再装上新的。
+# LiteMiyu 是 mi 以前的名字，它的那一份由 mi 直接换掉。
 setup_ai_assistant() {
-    if command -v litemiyu >/dev/null 2>&1; then
-        litemiyu shellhook install --shell fish --replace >/dev/null 2>&1 \
-            || warn "$(_t "Could not set up the LiteMiyu terminal integration. Run: litemiyu shellhook install --shell fish --replace" "LiteMiyu 的终端集成没有装上，可以手动运行: litemiyu shellhook install --shell fish --replace")"
+    local program="" old
+    # 其他软件也有叫 mi 的命令，所以用和 mi-config 装在一起的那一个
+    if program=$(command -v mi-config); then program=$(realpath "$program"); program=${program%-config}; fi
+    # mi 也带着 litemiyu 这个命令，是指向 mi 的链接。不是的就是旧版，数据还没有迁移时继续用它
+    old=$(command -v litemiyu) && old=$(realpath "$old")
+    if [[ "$old" == */litemiyu ]] && [[ -z "$program" || ! -e "$HOME/.mi-agent/config/config.toml" ]]; then
+        program=litemiyu
+        info "$(_t "LiteMiyu is now called mi. To update it and move your data, run: curl -fsSL https://shorin.xyz/misetup | sh" "LiteMiyu 已经改名为 mi。更新并迁移原来的数据，可以运行: curl -fsSL https://shorin.xyz/misetup | sh")"
     fi
+    [[ -n "$program" ]] || return 0
+    "$program" shellhook install --shell fish --replace >/dev/null 2>&1 \
+        || warn "$(_t "Could not set up the terminal integration. Run: ${program##*/} shellhook install --shell fish --replace" "AI 助手的终端集成没有装上，可以手动运行: ${program##*/} shellhook install --shell fish --replace")"
 }
 
 # 以前切换到亮色模式时，主题名写成了不存在的 adw-gtk。改成 adw-gtk3，不用等下次换壁纸才恢复。

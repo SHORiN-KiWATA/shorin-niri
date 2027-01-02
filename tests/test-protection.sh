@@ -141,6 +141,38 @@ HOME="$TEST_HOME" LANG=C bash -c '
 [[ "$(<"$TEST_HOME/.config/unprotected/config.ini")" == "template value" ]] || \
     fail "update did not replace an unprotected file"
 
+# LiteMiyu 改名为 mi 以前写的保护规则，对新的配置目录也有效
+SKILL="skills/niri-agent/SKILL.md"
+mkdir -p "$TEMPLATE_DIR/.mi-agent/config/${SKILL%/*}" "$TEST_HOME/.mi-agent/config/${SKILL%/*}"
+printf '%s\n' 'template skill' > "$TEMPLATE_DIR/.mi-agent/config/$SKILL"
+printf '%s\n' 'custom skill' > "$TEST_HOME/.mi-agent/config/$SKILL"
+touch "$TEST_HOME/.mi-agent/config/config.toml"
+run_update() {
+    HOME="$TEST_HOME" LANG=C bash -c '
+        source "$1" protected-list >/dev/null
+        TEMPLATE_DIR="$2"
+        BASE_BACKUP_DIR="$3/backups"
+        BACKUP_DIR="$BASE_BACKUP_DIR/current"
+        sync_dotfiles update >/dev/null
+    ' _ "$SCRIPT" "$TEMPLATE_DIR" "$TEST_ROOT"
+}
+HOME="$TEST_HOME" LANG=C bash "$SCRIPT" protect .config/litemiyu/skills/niri-agent >/dev/null
+run_update
+[[ "$(<"$TEST_HOME/.mi-agent/config/$SKILL")" == "custom skill" ]] || \
+    fail "a rule for the old LiteMiyu folder did not protect the same file of mi"
+HOME="$TEST_HOME" LANG=C bash "$SCRIPT" unprotect .config/litemiyu/skills/niri-agent >/dev/null
+run_update
+[[ "$(<"$TEST_HOME/.mi-agent/config/$SKILL")" == "template skill" ]] || \
+    fail "update did not replace the unprotected skill"
+
+# 数据还没有迁移到 mi 时，放在旧的目录里
+rm -rf "$TEST_HOME/.mi-agent"
+mkdir -p "$TEST_HOME/.config/litemiyu"
+touch "$TEST_HOME/.config/litemiyu/config.toml"
+run_update
+[[ "$(<"$TEST_HOME/.config/litemiyu/$SKILL")" == "template skill" ]] || fail "update did not install the skill for LiteMiyu"
+[[ ! -e "$TEST_HOME/.mi-agent" ]] || fail "update wrote to ~/.mi-agent before the data was migrated"
+
 BROKEN_HOME="$TEST_ROOT/broken-home"
 BROKEN_TEMPLATE="$TEST_ROOT/broken-template"
 mkdir -p \
